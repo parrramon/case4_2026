@@ -6,6 +6,8 @@ import ctypes
 
 FILE_ATTRIBUTE_HIDDEN = 0x02
 
+MAX_DEPTH = 50
+
 PathString = Union[str, Path]
 
 def is_windows_os() -> bool:
@@ -98,3 +100,36 @@ def is_hidden_windows_file(path: PathString) -> bool:
 
     except (OSError, AttributeError):
         return False
+
+
+def validate_windows_path_recursive(
+        path: PathString,
+        depth: int = 0
+) -> Tuple[bool, List[str]]:
+
+    """
+    Recursive checking of a path and all its parent directories in Windows
+    :return: (validity, list of problematic sections of the path)
+    """
+
+    path = str(path)
+    problematic_sections = []
+
+    if depth >= MAX_DEPTH:
+        return False, ["Превышена максимальная глубина рекурсии"]
+
+    is_valid, error_msg = validate_windows_path(path)
+
+    if not is_valid:
+        problematic_sections.append(f"{path}: {error_msg}")
+
+    parent = get_parent_path(path)
+
+    if parent == path:
+        return len(problematic_sections) == 0, problematic_sections
+
+    _, parent_problems = validate_windows_path_recursive(parent, depth + 1)
+
+    problematic_sections.extend(parent_problems)
+
+    return len(problematic_sections) == 0, problematic_sections
