@@ -1,6 +1,11 @@
-import os, platform
+import os
+import platform
+from pprint import pprint
 from typing import NoReturn
-import analysis, navigation, search, utils
+import analysis
+import navigation
+import search
+import utils
 
 def check_windows_environment() -> bool:
     """Check that the program is running on Windows."""
@@ -38,6 +43,7 @@ def display_main_menu(current_path: str) -> None:
     print('4. Количество файлов и размер папки')
     print('5. Сменить диск')
     print('6. Перейти в специальную папку')
+    print('7. Рекурсивные операции (этап 2)')
     print('0. Выход')
 
 def handle_windows_navigation(command: str, current_path: str) -> str:
@@ -127,8 +133,122 @@ def handle_windows_search(command: str, current_path: str) -> None:
 
     if command == '3':
         # Показываем меню снова, пока пользователь не выберет 0.
-        while search.search_menu_handler(current_path):
-            pass
+        while True:
+            try:
+                if not search.search_menu_handler(current_path):
+                    return
+            except KeyboardInterrupt:
+                print('\nПоиск прерван. Возврат в главное меню.')
+                return
+
+def _print_tree(tree: dict, depth: int = 0) -> None:
+    """Print the directory tree recursively."""
+    print('  ' * depth + str(tree.get('name', '')))
+    if 'error' in tree:
+        print('  ' * (depth + 1) + tree['error'])
+    for child in tree.get('children', []):
+        _print_tree(child, depth + 1)
+
+def _handle_stage2(current_path: str) -> None:
+    """Connect the recursive functions of the team modules."""
+    while True:
+        print('\nРЕКУРСИВНЫЕ ОПЕРАЦИИ')
+        print('1. Проверка пути')
+        print('2. Метаданные')
+        print('3. Преобразование длинного пути')
+        print('4. Дерево каталогов')
+        print('5. Навигатор с историей')
+        print('6. Анализ структуры')
+        print('7. Поиск дубликатов')
+        print('8. Анализ зависимостей')
+        print('9. Прогноз роста данных')
+        print('0. Назад')
+        try:
+            choice = input('Команда: ').strip()
+            match choice:
+                case '1':
+                    valid, problems = utils.validate_windows_path_recursive(current_path)
+                    print('Путь корректен.' if valid else 'Обнаружены проблемы:')
+                    for problem in problems:
+                        print(problem)
+                case '2':
+                    # Функция появится после завершения работы архитектора утилит.
+                    function = getattr(utils, 'collect_windows_metadata_recursive', None)
+                    if function is None:
+                        print('Функция пока отсутствует в utils.py.')
+                    else:
+                        pprint(function(current_path))
+                case '3':
+                    function = getattr(utils, 'resolve_long_paths_recursive', None)
+                    if function is None:
+                        print('Функция пока отсутствует в utils.py.')
+                    else:
+                        path = input('Путь (Enter — текущая папка): ').strip() or current_path
+                        print(function(path))
+                case '4':
+                    value = input('Максимальная глубина (Enter — 5): ').strip()
+                    depth = int(value) if value else 5
+                    if not 0 <= depth <= 50:
+                        raise ValueError('Глубина должна быть от 0 до 50.')
+                    _print_tree(navigation.build_windows_tree_recursive(current_path, max_depth=depth))
+                case '5':
+                    # Генератор выдаёт папки по одной, не формируя всё дерево сразу.
+                    explorer = navigation.recursive_path_explorer(current_path)
+                    history = []
+                    position = 0
+                    try:
+                        first = next(explorer, None)
+                        if first is not None:
+                            history.append(first[0])
+                        while history:
+                            print(history[position])
+                            print(f'Папка {position + 1} из {len(history)} посещённых')
+                            action = input('Enter — вперёд, b — назад, 0 — остановить: ').strip().lower()
+                            if action == '0':
+                                break
+                            if action == 'b':
+                                position = max(0, position - 1)
+                            elif not action:
+                                if position + 1 < len(history):
+                                    position += 1
+                                else:
+                                    following = next(explorer, None)
+                                    if following is None:
+                                        print('Обход завершён.')
+                                    else:
+                                        history.append(following[0])
+                                        position += 1
+                    finally:
+                        explorer.close()
+                case '6':
+                    pattern = input('Шаблон (Enter — все элементы): ').strip() or '*'
+                    for level, kind, path in navigation.analyze_windows_structure_recursive(current_path, pattern):
+                        print('  ' * level + f'[{kind}] {path}')
+                case '7':
+                    duplicates = analysis.find_duplicate_files_recursive(current_path)
+                    if not duplicates:
+                        print('Дубликаты не найдены.')
+                    for digest, paths in duplicates.items():
+                        print(f'\nSHA-256: {digest}')
+                        for path in paths:
+                            print(path)
+                case '8':
+                    value = input('Расширения через запятую (Enter — C/C++): ').strip()
+                    extensions = ['.' + ext.strip().lower().lstrip('.') for ext in value.split(',') if ext.strip()]
+                    pprint(analysis.analyze_file_dependencies_recursive(current_path, extensions or None))
+                case '9':
+                    value = input('Количество дней (Enter — 30): ').strip()
+                    days = int(value) if value else 30
+                    pprint(analysis.predict_storage_growth_recursive(current_path, days))
+                case '0':
+                    return
+                case _:
+                    print('Неизвестная команда.')
+        except KeyboardInterrupt:
+            print('\nОперация прервана. Возврат в главное меню.')
+            return
+        except (ValueError, OSError, RecursionError) as error:
+            print(f'Ошибка: {error}')
 
 def run_windows_command(command: str, current_path: str) -> str:
     """Choose a project module based on the main menu command."""
@@ -143,6 +263,9 @@ def run_windows_command(command: str, current_path: str) -> str:
 
         case '3':
             handle_windows_search(command, current_path)
+
+        case '7':
+            _handle_stage2(current_path)
 
         case '0':
             print('Завершение работы.')
