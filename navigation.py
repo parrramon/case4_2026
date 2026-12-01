@@ -278,7 +278,7 @@ def build_windows_tree_recursive(
         info = os.stat(path, follow_symlinks=False)
 
         # Не заходим в символические ссылки и junction
-        if stat.S_ISLNK(info.st_mode) or os.path.islink(path) or os.path.isjunction(path):
+        if os.path.islink(path) or os.path.isjunction(path):
             return tree
 
         # Получаем уникальный идентификатор папки
